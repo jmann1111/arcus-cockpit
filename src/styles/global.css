@@ -1,0 +1,50 @@
+/* ARCUS Global Styles */
+
+
+:root {
+  /* Colors extracted from reference (brighter CRT versions) */
+  --amber: #D4B844;
+  --red: #CC5038;
+  --teal: #5AA898;
+  --white: #D8D8D8;
+  --font-mono: 'Space Mono', monospace;
+  --font-jp: 'Noto Sans JP', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #000; color: #D8D8D8;
+  font-family: var(--font-mono); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root { width: 100%; height: 100vh; overflow: hidden; }
+
+::selection { background: rgba(212, 184, 68, 0.3); color: #fff; }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes breathe { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+.deck-tools {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.deck-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 3px 5px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.deck-tools button:focus-visible { outline: 1px solid var(--amber); }
