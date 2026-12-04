@@ -1,3 +1,4 @@
+import { deckWidth, deckHeight } from '../state/cockpit-defaults'
 import { useState, useEffect } from 'react'
 import Widget from './Widget'
 import { FlightDeckScale, useLock, useHandles, exportLayout, importLayout } from '../state/layout'
@@ -50,7 +51,7 @@ const flowConns = [
 ]
 
 function getDeckScale() {
-  return Math.min(window.innerWidth / 1536, (window.innerHeight - 40) / 850)
+  return Math.min(window.innerWidth / deckWidth, (window.innerHeight - 40) / deckHeight)
 }
 
 export default function MainLayout() {
@@ -142,224 +143,229 @@ export default function MainLayout() {
       </div>
 
       <FlightDeckScale.Provider value={deckScale}>
-      {/* ===== TOP LEFT: Clock ===== */}
-      <Widget id="clock" defaultX={44} defaultY={42} defaultW={300} defaultH={100} color={WHITE}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '14px' }}>
-          <LiveClock />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingBottom: '6px' }}>
-            <LiveSeconds />
-            <Num value={dateStr} size={20} color={WHITE} />
-          </div>
-        </div>
-      </Widget>
-
-      {/* ===== TOP CENTER: Combined Spectrum + Oscilloscope ===== */}
-      <Widget id="spectrum" defaultX={407} defaultY={44} defaultW={680} defaultH={90} color={AMBER}>
-        <div style={{ position: 'relative', width: '670px', height: '70px' }}>
-          <div style={{ position: 'absolute', inset: 0 }}>
-            <Oscilloscope width={670} height={70} color="#D0D0D0" frequency={1.2} amplitude={0.65} getWaveformData={audio.getWaveformData} getLastBeatTime={audio.getLastBeatTime} />
-          </div>
-          <div style={{ position: 'absolute', inset: 0 }}>
-            <SpectrumAnalyzer bands={60} width={670} height={70} color={AMBER} speed={1.2} getAudioData={audio.getFrequencyData} />
-          </div>
-        </div>
-      </Widget>
-
-      {/* ===== TOP RIGHT: Peak Level ===== */}
-      <Widget id="peaklevel" defaultX={1150} defaultY={66} defaultW={380} defaultH={85} color={WHITE}>
-        <Title color={WHITE} size={12}>PEAK LEVEL METER</Title>
-        <div style={{ marginTop: '4px' }}>
-          <LevelMeter value={cpu/100} width={360} height={14} segments={36} color={WHITE}
-            label="L" markers={['-\u221e','-20','-15','-10','-7','-5','-3','-1','0VU']} />
-          <div style={{ height: '3px' }} />
-          <LevelMeter value={mem/100} width={360} height={14} segments={36} color={WHITE} label="R" />
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-          <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>MEMORY</Txt>
-          <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>AMS</Txt>
-          <span style={{ flex: 1 }} />
-          <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>NOISE GATE</Txt>
-        </div>
-      </Widget>
-
-      {/* ===== LEFT: System Flow ===== */}
-      <Widget id="sysflow" defaultX={45} defaultY={175} defaultW={300} defaultH={100} color={WHITE}>
-        <Title color={WHITE} size={12}>SYSTEM FLOW</Title>
-        <WireDiagram width={290} height={70} color={WHITE} nodes={flowNodes} connections={flowConns} />
-      </Widget>
-
-      {/* ===== RIGHT: Disk I/O ===== */}
-      <Widget id="diskio" defaultX={1150} defaultY={205} defaultW={220} defaultH={65} color={WHITE}>
-        <Title color={WHITE} size={12}>DATA RECORDER</Title>
-        <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-          <div><Txt color={WHITE} size={8} opacity={0.3}>READ</Txt><Num value="128" size={22} color={WHITE} /></div>
-          <div><Txt color={WHITE} size={8} opacity={0.3}>WRITE</Txt><Num value="42" size={22} color={WHITE} /></div>
-          <div><Txt color={WHITE} size={8} opacity={0.3}>DISK</Txt><Num value="42" size={22} color={WHITE} /></div>
-        </div>
-      </Widget>
-
-      {/* ===== RIGHT: Avionics ===== */}
-      <Widget id="machines" defaultX={1130} defaultY={312} defaultW={380} defaultH={120} color={WHITE}>
-        <Title color={WHITE} size={22}>AVIONICS</Title>
-        <div style={{ marginTop: '6px', display: 'flex', gap: '24px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <Txt color={AMBER} size={13} spacing={3}>HELM</Txt>
-            <Num value={String(Math.round(cpu))} size={28} color={WHITE} label="CPU" />
-            <Num value={String(Math.round(mem))} size={28} color={WHITE} label="MEM" />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <Txt color={AMBER} size={13} spacing={3}>COMMS</Txt>
-            <Num value="18" size={28} color={WHITE} label="CPU" />
-            <Num value="54" size={28} color={WHITE} label="MEM" />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <Txt color={AMBER} size={13} spacing={3}>RADAR</Txt>
-            <Num value="12" size={28} color={WHITE} label="GPU" />
-            <Num value="8.2" size={28} color={WHITE} label="VRAM" />
-          </div>
-        </div>
-      </Widget>
-
-      {/* ===== CENTER: Targeting ===== */}
-      <Widget id="targeting" defaultX={385} defaultY={202} defaultW={520} defaultH={280} color={DEEP_RED}>
-        <TargetingDisplay width={510} height={260} color={DEEP_RED} />
-      </Widget>
-
-      {/* ===== LEFT: Flight plan ===== */}
-      <Widget id="hitlist" defaultX={44} defaultY={325} defaultW={280} defaultH={190} color={WHITE}>
-        <Title color={WHITE} size={20}>FLIGHT PLAN</Title>
-        <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-          {[
-            [1, 'RELAY', 'ALIGN DISH'],
-            [1, 'PROBE 03', 'SET BEACON'],
-            [2, 'ORBIT', 'PLOT PERIAPSIS'],
-            [2, 'LIDAR', 'SWEEP RIM'],
-            [2, 'SAMPLE 07', 'COOL CORE'],
-            [3, 'DOCK', 'ARM CLAMPS'],
-          ].map(([pri, proj, task], i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Txt color={WHITE} size={11} spacing={1} opacity={pri === 1 ? 0.9 : 0.3} style={{ width: '20px', flexShrink: 0 }}>P{pri}</Txt>
-              <Txt color={WHITE} size={11} spacing={1} opacity={pri === 1 ? 0.5 : 0.2} style={{ width: '75px', flexShrink: 0 }}>{proj}</Txt>
-              <Txt color={WHITE} size={12} spacing={1} opacity={pri === 1 ? 0.8 : 0.35}>{task}</Txt>
-            </div>
-          ))}
-        </div>
-      </Widget>
-
-      {/* ===== RIGHT: Fleet ===== */}
-      <Widget id="fleet" defaultX={1125} defaultY={542} defaultW={380} defaultH={210} color={WHITE}>
-        <Title color={WHITE} size={20}>FLEET</Title>
-        <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-          {[
-            ['KITE-01','IDLE','2m'],
-            ['KITE-02','SURVEY','now'],
-            ['KITE-03','IDLE','15m'],
-            ['ECHO-04','DOCKED','6h'],
-            ['ECHO-05','IDLE','12h'],
-            ['RELAY-06','IDLE','3d'],
-            ['RELAY-07','IDLE','1d'],
-          ].map(([name,status,time]) => {
-            const running = status === 'SURVEY'
-            const c = running ? DEEP_RED : WHITE
-            return (
-              <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{
-                  width: '5px', height: '5px', borderRadius: '50%', flexShrink: 0,
-                  background: running ? DEEP_RED : `${WHITE}33`,
-                  boxShadow: running ? `0 0 6px ${DEEP_RED}88` : 'none',
-                  animation: running ? 'pulse 1.5s ease-in-out infinite' : 'none',
-                }} />
-                <Txt color={c} size={12} spacing={1} opacity={running ? 0.9 : 0.5} style={{ width: '140px' }}>{name}</Txt>
-                <Txt color={c} size={11} spacing={2} opacity={running ? 0.8 : 0.25} style={{ width: '65px' }}>{status}</Txt>
-                <Txt color={c} size={11} spacing={1} opacity={running ? 0.5 : 0.2}>{time}</Txt>
+        <div style={{
+          position: 'absolute', left: '50%', top: '50%', width: deckWidth, height: deckHeight,
+          overflow: 'hidden', transform: `translate(-50%, -50%) scale(${deckScale})`,
+        }}>
+          {/* ===== TOP LEFT: Clock ===== */}
+          <Widget id="clock" defaultW={300} defaultH={100} color={WHITE}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '14px' }}>
+              <LiveClock />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingBottom: '6px' }}>
+                <LiveSeconds />
+                <Num value={dateStr} size={20} color={WHITE} />
               </div>
-            )
-          })}
-        </div>
-      </Widget>
+            </div>
+          </Widget>
 
-      {/* ===== LEFT: Survey ===== */}
-      <Widget id="projects" defaultX={45} defaultY={570} defaultW={280} defaultH={170} color={WHITE}>
-        <Title color={WHITE} size={18}>SURVEY</Title>
-        <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
-          {[['RIM',0.38,'MAPPING'],['POLAR CAP',0.68,'SOUNDING'],['FAR SIDE',0.52,'SAMPLING'],['BASIN',0.21,'DESCENT'],['LAGRANGE',0.43,'TRANSIT']].map(([name,prog,phase]) => (
-            <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Txt color={WHITE} size={12} spacing={1}>{name}</Txt>
-              <div style={{ width: '70px', height: '3px', background: `${WHITE}12` }}>
-                <div style={{ width: `${prog*100}%`, height: '100%', background: WHITE, boxShadow: `0 0 3px ${WHITE}44` }} />
+          {/* ===== TOP CENTER: Combined Spectrum + Oscilloscope ===== */}
+          <Widget id="spectrum" defaultW={680} defaultH={90} color={AMBER}>
+            <div style={{ position: 'relative', width: '670px', height: '70px' }}>
+              <div style={{ position: 'absolute', inset: 0 }}>
+                <Oscilloscope width={670} height={70} color="#D0D0D0" frequency={1.2} amplitude={0.65} getWaveformData={audio.getWaveformData} getLastBeatTime={audio.getLastBeatTime} />
               </div>
-              <Txt color={WHITE} size={9} opacity={0.3} spacing={2}>{phase}</Txt>
+              <div style={{ position: 'absolute', inset: 0 }}>
+                <SpectrumAnalyzer bands={60} width={670} height={70} color={AMBER} speed={1.2} getAudioData={audio.getFrequencyData} />
+              </div>
             </div>
-          ))}
-        </div>
-      </Widget>
+          </Widget>
 
-      {/* ===== BOTTOM ROW: All red/white stats in a horizontal strip ===== */}
-
-      <Widget id="syslevels" defaultX={380} defaultY={660} defaultW={200} defaultH={100} color={WHITE}>
-        <Title color={WHITE} size={12}>SYSTEM LEVELS</Title>
-        <div style={{ marginTop: '4px' }}>
-          <LevelMeter value={cpu/100} width={180} height={10} segments={18} color={WHITE} label="CPU" markers={['0','','50','','100']} />
-          <div style={{ height: '2px' }} />
-          <LevelMeter value={mem/100} width={180} height={10} segments={18} color={WHITE} label="MEM" />
-          <div style={{ height: '2px' }} />
-          <LevelMeter value={net/100} width={180} height={10} segments={18} color={WHITE} label="NET" />
-          <div style={{ height: '2px' }} />
-          <LevelMeter value={temp/100} width={180} height={10} segments={18} color={WHITE} label="TMP" />
-        </div>
-      </Widget>
-
-      {/* ===== COMBINED RED PANEL (one rotatable unit) ===== */}
-      <Widget id="redpanel" defaultX={635} defaultY={676} defaultW={520} defaultH={160} color={DEEP_RED}>
-        <div style={{ display: 'flex', gap: '16px' }}>
-          {/* Shield array */}
-          <div>
-            <div style={{ display: 'flex', gap: '6px', marginBottom: '4px' }}>
-              <Num value={String(Math.round(flux))} size={20} color={DEEP_RED} label="FLUX" />
-              <Num value="36" size={20} color={DEEP_RED} label="GAIN" />
-              <Num value="18.0" size={20} color={DEEP_RED} label="KHZ" />
+          {/* ===== TOP RIGHT: Peak Level ===== */}
+          <Widget id="peaklevel" defaultW={380} defaultH={85} color={WHITE}>
+            <Title color={WHITE} size={12}>PEAK LEVEL METER</Title>
+            <div style={{ marginTop: '4px' }}>
+              <LevelMeter value={cpu/100} width={360} height={14} segments={36} color={WHITE}
+                label="L" markers={['-\u221e','-20','-15','-10','-7','-5','-3','-1','0VU']} />
+              <div style={{ height: '3px' }} />
+              <LevelMeter value={mem/100} width={360} height={14} segments={36} color={WHITE} label="R" />
             </div>
-            <Title color={DEEP_RED} size={12}>SHIELD ARRAY</Title>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
-              <Num value={String(shieldCharge)} size={28} color={DEEP_RED} label="CHARGE" />
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+              <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>MEMORY</Txt>
+              <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>AMS</Txt>
+              <span style={{ flex: 1 }} />
+              <Txt color={WHITE} size={10} opacity={0.3} spacing={2}>NOISE GATE</Txt>
+            </div>
+          </Widget>
+
+          {/* ===== LEFT: System Flow ===== */}
+          <Widget id="sysflow" defaultW={300} defaultH={100} color={WHITE}>
+            <Title color={WHITE} size={12}>SYSTEM FLOW</Title>
+            <WireDiagram width={290} height={70} color={WHITE} nodes={flowNodes} connections={flowConns} />
+          </Widget>
+
+          {/* ===== RIGHT: Disk I/O ===== */}
+          <Widget id="diskio" defaultW={220} defaultH={65} color={WHITE}>
+            <Title color={WHITE} size={12}>DATA RECORDER</Title>
+            <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
+              <div><Txt color={WHITE} size={8} opacity={0.3}>READ</Txt><Num value="128" size={22} color={WHITE} /></div>
+              <div><Txt color={WHITE} size={8} opacity={0.3}>WRITE</Txt><Num value="42" size={22} color={WHITE} /></div>
+              <div><Txt color={WHITE} size={8} opacity={0.3}>DISK</Txt><Num value="42" size={22} color={WHITE} /></div>
+            </div>
+          </Widget>
+
+          {/* ===== RIGHT: Avionics ===== */}
+          <Widget id="machines" defaultW={380} defaultH={120} color={WHITE}>
+            <Title color={WHITE} size={22}>AVIONICS</Title>
+            <div style={{ marginTop: '6px', display: 'flex', gap: '24px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Txt color={AMBER} size={13} spacing={3}>HELM</Txt>
+                <Num value={String(Math.round(cpu))} size={28} color={WHITE} label="CPU" />
+                <Num value={String(Math.round(mem))} size={28} color={WHITE} label="MEM" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Txt color={AMBER} size={13} spacing={3}>COMMS</Txt>
+                <Num value="18" size={28} color={WHITE} label="CPU" />
+                <Num value="54" size={28} color={WHITE} label="MEM" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Txt color={AMBER} size={13} spacing={3}>RADAR</Txt>
+                <Num value="12" size={28} color={WHITE} label="GPU" />
+                <Num value="8.2" size={28} color={WHITE} label="VRAM" />
+              </div>
+            </div>
+          </Widget>
+
+          {/* ===== CENTER: Targeting ===== */}
+          <Widget id="targeting" defaultW={520} defaultH={280} color={DEEP_RED}>
+            <TargetingDisplay width={510} height={260} color={DEEP_RED} />
+          </Widget>
+
+          {/* ===== LEFT: Flight plan ===== */}
+          <Widget id="hitlist" defaultW={280} defaultH={190} color={WHITE}>
+            <Title color={WHITE} size={20}>FLIGHT PLAN</Title>
+            <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {[
+                [1, 'RELAY', 'ALIGN DISH'],
+                [1, 'PROBE 03', 'SET BEACON'],
+                [2, 'ORBIT', 'PLOT PERIAPSIS'],
+                [2, 'LIDAR', 'SWEEP RIM'],
+                [2, 'SAMPLE 07', 'COOL CORE'],
+                [3, 'DOCK', 'ARM CLAMPS'],
+              ].map(([pri, proj, task], i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Txt color={WHITE} size={11} spacing={1} opacity={pri === 1 ? 0.9 : 0.3} style={{ width: '20px', flexShrink: 0 }}>P{pri}</Txt>
+                  <Txt color={WHITE} size={11} spacing={1} opacity={pri === 1 ? 0.5 : 0.2} style={{ width: '75px', flexShrink: 0 }}>{proj}</Txt>
+                  <Txt color={WHITE} size={12} spacing={1} opacity={pri === 1 ? 0.8 : 0.35}>{task}</Txt>
+                </div>
+              ))}
+            </div>
+          </Widget>
+
+          {/* ===== RIGHT: Fleet ===== */}
+          <Widget id="fleet" defaultW={380} defaultH={210} color={WHITE}>
+            <Title color={WHITE} size={20}>FLEET</Title>
+            <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {[
+                ['KITE-01','IDLE','2m'],
+                ['KITE-02','SURVEY','now'],
+                ['KITE-03','IDLE','15m'],
+                ['ECHO-04','DOCKED','6h'],
+                ['ECHO-05','IDLE','12h'],
+                ['RELAY-06','IDLE','3d'],
+                ['RELAY-07','IDLE','1d'],
+              ].map(([name,status,time]) => {
+                const running = status === 'SURVEY'
+                const c = running ? DEEP_RED : WHITE
+                return (
+                  <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{
+                      width: '5px', height: '5px', borderRadius: '50%', flexShrink: 0,
+                      background: running ? DEEP_RED : `${WHITE}33`,
+                      boxShadow: running ? `0 0 6px ${DEEP_RED}88` : 'none',
+                      animation: running ? 'pulse 1.5s ease-in-out infinite' : 'none',
+                    }} />
+                    <Txt color={c} size={12} spacing={1} opacity={running ? 0.9 : 0.5} style={{ width: '140px' }}>{name}</Txt>
+                    <Txt color={c} size={11} spacing={2} opacity={running ? 0.8 : 0.25} style={{ width: '65px' }}>{status}</Txt>
+                    <Txt color={c} size={11} spacing={1} opacity={running ? 0.5 : 0.2}>{time}</Txt>
+                  </div>
+                )
+              })}
+            </div>
+          </Widget>
+
+          {/* ===== LEFT: Survey ===== */}
+          <Widget id="projects" defaultW={280} defaultH={170} color={WHITE}>
+            <Title color={WHITE} size={18}>SURVEY</Title>
+            <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+              {[['RIM',0.38,'MAPPING'],['POLAR CAP',0.68,'SOUNDING'],['FAR SIDE',0.52,'SAMPLING'],['BASIN',0.21,'DESCENT'],['LAGRANGE',0.43,'TRANSIT']].map(([name,prog,phase]) => (
+                <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Txt color={WHITE} size={12} spacing={1}>{name}</Txt>
+                  <div style={{ width: '70px', height: '3px', background: `${WHITE}12` }}>
+                    <div style={{ width: `${prog*100}%`, height: '100%', background: WHITE, boxShadow: `0 0 3px ${WHITE}44` }} />
+                  </div>
+                  <Txt color={WHITE} size={9} opacity={0.3} spacing={2}>{phase}</Txt>
+                </div>
+              ))}
+            </div>
+          </Widget>
+
+          {/* ===== BOTTOM ROW: All red/white stats in a horizontal strip ===== */}
+
+          <Widget id="syslevels" defaultW={200} defaultH={100} color={WHITE}>
+            <Title color={WHITE} size={12}>SYSTEM LEVELS</Title>
+            <div style={{ marginTop: '4px' }}>
+              <LevelMeter value={cpu/100} width={180} height={10} segments={18} color={WHITE} label="CPU" markers={['0','','50','','100']} />
+              <div style={{ height: '2px' }} />
+              <LevelMeter value={mem/100} width={180} height={10} segments={18} color={WHITE} label="MEM" />
+              <div style={{ height: '2px' }} />
+              <LevelMeter value={net/100} width={180} height={10} segments={18} color={WHITE} label="NET" />
+              <div style={{ height: '2px' }} />
+              <LevelMeter value={temp/100} width={180} height={10} segments={18} color={WHITE} label="TMP" />
+            </div>
+          </Widget>
+
+          {/* ===== COMBINED RED PANEL (one rotatable unit) ===== */}
+          <Widget id="redpanel" defaultW={520} defaultH={160} color={DEEP_RED}>
+            <div style={{ display: 'flex', gap: '16px' }}>
+              {/* Shield array */}
               <div>
-                <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>FIELD COILS</Txt>
-                <div style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
-                  <Num value={busVoltage.toFixed(1)} size={16} color={DEEP_RED} label="VOLT" />
-                  <Num value={String(Math.round(flux))} size={16} color={DEEP_RED} label="FLUX" />
-                  <Num value="36" size={16} color={DEEP_RED} label="GAIN" />
-                  <Num value="98.6" size={16} color={DEEP_RED} label="EFF" />
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '4px' }}>
+                  <Num value={String(Math.round(flux))} size={20} color={DEEP_RED} label="FLUX" />
+                  <Num value="36" size={20} color={DEEP_RED} label="GAIN" />
+                  <Num value="18.0" size={20} color={DEEP_RED} label="KHZ" />
+                </div>
+                <Title color={DEEP_RED} size={12}>SHIELD ARRAY</Title>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
+                  <Num value={String(shieldCharge)} size={28} color={DEEP_RED} label="CHARGE" />
+                  <div>
+                    <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>FIELD COILS</Txt>
+                    <div style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
+                      <Num value={busVoltage.toFixed(1)} size={16} color={DEEP_RED} label="VOLT" />
+                      <Num value={String(Math.round(flux))} size={16} color={DEEP_RED} label="FLUX" />
+                      <Num value="36" size={16} color={DEEP_RED} label="GAIN" />
+                      <Num value="98.6" size={16} color={DEEP_RED} label="EFF" />
+                    </div>
+                  </div>
                 </div>
               </div>
+              {/* Flight and sampling clocks */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>FLIGHT TIME</Txt>
+                <Num value="14.2" size={22} color={DEEP_RED} label="HRS" />
+                <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>SAMPLING RATE</Txt>
+                <Num value="256" label="HZ" size={22} color={DEEP_RED} />
+              </div>
+              {/* Load Average */}
+              <div>
+                <Txt color={DEEP_RED} size={9} opacity={0.5} spacing={3}>LOAD AVERAGE</Txt>
+                <LevelMeter value={cpu/100} width={160} height={7} segments={14} color={DEEP_RED} />
+                <div style={{ height: '2px' }} />
+                <LevelMeter value={mem/100} width={160} height={7} segments={14} color={DEEP_RED} />
+                <div style={{ height: '2px' }} />
+                <LevelMeter value={net/100} width={160} height={7} segments={14} color={DEEP_RED} />
+                <div style={{ height: '2px' }} />
+                <LevelMeter value={temp/100} width={160} height={7} segments={14} color={DEEP_RED} />
+              </div>
             </div>
-          </div>
-          {/* Flight and sampling clocks */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>FLIGHT TIME</Txt>
-            <Num value="14.2" size={22} color={DEEP_RED} label="HRS" />
-            <Txt color={DEEP_RED} size={9} opacity={0.4} spacing={2}>SAMPLING RATE</Txt>
-            <Num value="256" label="HZ" size={22} color={DEEP_RED} />
-          </div>
-          {/* Load Average */}
-          <div>
-            <Txt color={DEEP_RED} size={9} opacity={0.5} spacing={3}>LOAD AVERAGE</Txt>
-            <LevelMeter value={cpu/100} width={160} height={7} segments={14} color={DEEP_RED} />
-            <div style={{ height: '2px' }} />
-            <LevelMeter value={mem/100} width={160} height={7} segments={14} color={DEEP_RED} />
-            <div style={{ height: '2px' }} />
-            <LevelMeter value={net/100} width={160} height={7} segments={14} color={DEEP_RED} />
-            <div style={{ height: '2px' }} />
-            <LevelMeter value={temp/100} width={160} height={7} segments={14} color={DEEP_RED} />
-          </div>
-        </div>
-      </Widget>
+          </Widget>
 
-      {/* ===== RIGHT: EARTH ===== */}
-      <Widget id="globe" defaultX={570} defaultY={300} defaultW={380} defaultH={280} color={DEEP_RED}>
-        <div>
-          <GlobeDisplay width={370} height={260} globeColor="#C0C0C0" orbitColor="#CC4040" satColor="#CC8830" />
+          {/* ===== RIGHT: EARTH ===== */}
+          <Widget id="globe" defaultW={380} defaultH={280} color={DEEP_RED}>
+            <div>
+              <GlobeDisplay width={370} height={260} globeColor="#C0C0C0" orbitColor="#CC4040" satColor="#CC8830" />
+            </div>
+          </Widget>
         </div>
-      </Widget>
       </FlightDeckScale.Provider>
     </div>
   )

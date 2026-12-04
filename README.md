@@ -2,15 +2,15 @@
 
 ARCUS is a retro starfighter cockpit built with React and animated Canvas 2D instruments. A wireframe globe turns under the navigation scope, an oscilloscope sweeps across the top of the deck, and a CRT overlay adds scanlines and phosphor glow. The flight plan, avionics and survey fleet use fictional data.
 
-**[Open the live cockpit](https://jmann1111.github.io/arcus-cockpit/)** · **[Download the offline cockpit](https://github.com/jmann1111/arcus-cockpit/releases/download/v1.0.0/ARCUS.html)**
+**[Open the live cockpit](https://jmann1111.github.io/arcus-cockpit/)** · **[Download the offline cockpit](https://github.com/jmann1111/arcus-cockpit/releases/latest/download/ARCUS.html)**
 
-![ARCUS instrument deck with a central wireframe globe, navigation scope and spectrum display](docs/cockpit.png)
+![ARCUS instrument deck with a central wireframe globe, navigation scope and spectrum display](docs/flight-deck.png)
 
 ## Fly the deck
 
 Drag any unlocked instrument to move it. The four-dot control shows its handles for scale, spin and tilt. Right-click an instrument to enter exact values, or double-click to minimize it. Press **⌘Z** or **Ctrl+Z** to undo a change.
 
-The padlock holds the instruments in place. The browser remembers your arrangement. **Save** downloads the layout as JSON and **Load** restores it. The default deck scales with the window.
+The padlock holds the instruments in place. The browser remembers your arrangement. **Save** downloads the layout as JSON and **Load** restores it. The deck scales as a whole with the window, preserving each instrument’s position and perspective. Right-click a panel and choose **Reset All** to return it to its original position, scale, and tilt.
 
 The spectrum and waveform animate without input. Click **♪ OFF** to drive them with audio. Your browser will ask you to select a source. Audio analysis runs locally. Click the music control again to stop capture.
 
@@ -32,7 +32,7 @@ Open the URL Vite prints. Use `npm run lint` to check the source. Use `npm run b
 | Startup sequence, starfield and shooting stars | [Boot.jsx](src/components/Boot.jsx) and [App.jsx](src/App.jsx) |
 | Phosphor wash, glass reflections and CRT scanlines | [CRTOverlay.jsx](src/components/CRTOverlay.jsx) |
 | Rotating globe, navigation scope, waveform and level meters | [Instrument renderers](src/displays/) |
-| Fictional telemetry and initial instrument positions | [MainLayout.jsx](src/components/MainLayout.jsx) |
+| Fictional telemetry and reference layout | [MainLayout.jsx](src/components/MainLayout.jsx) and [cockpit-defaults.js](src/state/cockpit-defaults.js) |
 | Drag, tilt, resize, undo and JSON layouts | [Widget.jsx](src/components/Widget.jsx) and [layout.js](src/state/layout.js) |
 | Frequency analysis, waveform samples and beat detection | [AudioEngine.js](src/audio/AudioEngine.js) |
 

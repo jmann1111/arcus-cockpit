@@ -1,5 +1,9 @@
 import { createContext, useCallback, useEffect, useState } from 'react'
 
+import { migrateLayoutV1 } from './migrate-layout.js'
+
+migrateLayoutV1(localStorage)
+
 export const FlightDeckScale = createContext(1)
 
 const widgetIds = [

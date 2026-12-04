@@ -1,34 +1,27 @@
 import { useState, useRef, useCallback, useEffect, useContext } from 'react'
+import { createPortal } from 'react-dom'
+import { cockpitDefaults } from '../state/cockpit-defaults'
 import { FlightDeckScale, useLock, useHandles, undoListeners, pushUndo, isWidgetState } from '../state/layout'
 
-// Instrument angles in the demo’s reference layout, measured in degrees.
-const startingAngles = {
-  peaklevel: [8, -10, 1], machines: [4, -12, 1], fleet: [4, -10, 2],
-  sysflow: [6, 10, -2], hitlist: [7, 10, -2], projects: [4, 12, -1],
-  redpanel: [14, -4, 2], syslevels: [10, 5, -2],
-}
-
 export default function Widget({
-  children, id, defaultX = 0, defaultY = 0, defaultW = 200, defaultH = 150, label = '', color = '#D4B844',
+  children, id, defaultW = 200, defaultH = 150, label = '', color = '#D4B844',
 }) {
   const deckScale = useContext(FlightDeckScale)
   const key = `arcus-widget-${id}`
-  const [saved] = useState(() => {
+  const defaults = cockpitDefaults[id]
+  const [initial] = useState(() => {
     try {
       const state = JSON.parse(localStorage.getItem(key))
-      return isWidgetState(state) ? state : null
+      return isWidgetState(state) ? state : defaults
     } catch {
-      return null
+      return defaults
     }
   })
 
-  const [pos, setPos] = useState(saved ? { x: saved.x, y: saved.y } : { x: defaultX, y: defaultY })
-  const [scale, setScale] = useState(saved?.scale || (id === 'targeting' ? 1.35 : 1))
-  const [rot, setRot] = useState(() => {
-    const [x, y, z] = startingAngles[id] || [0, 0, 0]
-    return saved?.rot || { x, y, z }
-  })
-  const [minimized, setMinimized] = useState(saved?.minimized || false)
+  const [pos, setPos] = useState({ x: initial.x, y: initial.y })
+  const [scale, setScale] = useState(initial.scale)
+  const [rot, setRot] = useState(initial.rot || { x: 0, y: 0, z: 0 })
+  const [minimized, setMinimized] = useState(Boolean(initial.minimized))
   const [dragging, setDragging] = useState(false)
   const [resizing, setResizing] = useState(false)
   const [rotating, setRotating] = useState(false)
@@ -114,7 +107,14 @@ export default function Widget({
 
   const resetRotation = useCallback(() => { pushCurrent(); setRot({ x: 0, y: 0, z: 0 }); setShowMenu(false) }, [pushCurrent])
   const resetScale = useCallback(() => { pushCurrent(); setScale(1); setShowMenu(false) }, [pushCurrent])
-  const resetAll = useCallback(() => { pushCurrent(); setPos({ x: defaultX, y: defaultY }); setScale(1); setRot({ x: 0, y: 0, z: 0 }); setShowMenu(false) }, [pushCurrent, defaultX, defaultY])
+  const resetAll = useCallback(() => {
+    pushCurrent()
+    setPos({ x: defaults.x, y: defaults.y })
+    setScale(defaults.scale)
+    setRot(defaults.rot)
+    setMinimized(defaults.minimized)
+    setShowMenu(false)
+  }, [defaults, pushCurrent])
 
   const hasRot = rot.x !== 0 || rot.y !== 0 || (rot.z && rot.z !== 0)
   // Apply Z first (spin), then Y (left/right tilt), then X (forward/back tilt)
@@ -122,20 +122,19 @@ export default function Widget({
   const tx = hasRot ? `perspective(600px) rotateZ(${rot.z || 0}deg) rotateY(${rot.y}deg) rotateX(${rot.x}deg)` : undefined
 
   // Scaled dimensions for handle positioning
-  const renderedScale = scale * deckScale
-  const sw = defaultW * renderedScale
-  const sh = (defaultH - (label ? 20 : 0)) * renderedScale
+  const sw = defaultW * scale
+  const sh = (defaultH - (label ? 20 : 0)) * scale
 
   return (
     <>
-      <div ref={useRef(null)} onMouseDown={onDragStart} onTouchStart={onDragStart}
+      <div data-instrument={id} onMouseDown={onDragStart} onTouchStart={onDragStart}
         onContextMenu={onContextMenu}
         onDoubleClick={locked ? undefined : () => { pushCurrent(); setMinimized(!minimized) }}
-        style={{ position: 'absolute', left: pos.x * deckScale, top: pos.y * deckScale, cursor: locked ? 'default' : (dragging ? 'grabbing' : 'grab'), userSelect: 'none', zIndex: dragging || resizing || rotating || spinning ? 100 : 1, transform: tx }}>
+        style={{ position: 'absolute', left: pos.x, top: pos.y, cursor: locked ? 'default' : (dragging ? 'grabbing' : 'grab'), userSelect: 'none', zIndex: dragging || resizing || rotating || spinning ? 100 : 1, transform: tx }}>
         {label && <div style={{ fontFamily: 'var(--font-mono)', fontSize: `${Math.max(7, 9 * scale)}px`, letterSpacing: '3px', textTransform: 'uppercase', color, opacity: 0.35, marginBottom: minimized ? 0 : `${4 * scale}px`, lineHeight: '14px', whiteSpace: 'nowrap' }}>{label}</div>}
         {!minimized && (
           <div style={{ position: 'relative', width: sw, height: sh }}>
-            <div style={{ width: defaultW, height: defaultH - (label ? 20 : 0), transform: `scale(${renderedScale})`, transformOrigin: 'top left' }}>{children}</div>
+            <div style={{ width: defaultW, height: defaultH - (label ? 20 : 0), transform: `scale(${scale})`, transformOrigin: 'top left' }}>{children}</div>
             {showHandles && (
               <>
                 {/* SPIN: top-left corner */}
@@ -168,7 +167,7 @@ export default function Widget({
         )}
       </div>
 
-      {showMenu && (
+      {showMenu && createPortal(
         <div onClick={(e) => e.stopPropagation()} style={{
           position: 'fixed', left: menuPos.x, top: menuPos.y, zIndex: 9000,
           background: '#1a1a1a', border: '1px solid #333', borderRadius: '4px',
@@ -188,7 +187,8 @@ export default function Widget({
           <MenuItem onClick={resetAll} color="#8B2020">RESET ALL</MenuItem>
           <div style={{ height: '1px', background: '#333', margin: '4px 0' }} />
           <MenuItem onClick={() => setShowMenu(false)}>CLOSE</MenuItem>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
